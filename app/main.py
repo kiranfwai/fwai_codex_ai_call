@@ -237,6 +237,21 @@ async def plivo_input(request: Request) -> PlainTextResponse:
 @app.post("/plivo/callback")
 async def plivo_callback(request: Request) -> JSONResponse:
     form = await request.form()
+    return await _handle_plivo_end(form)
+
+
+@app.post("/plivo/hangup")
+async def plivo_hangup(request: Request) -> JSONResponse:
+    form = await request.form()
+    return await _handle_plivo_end(form)
+
+
+@app.post("/plivo/stream-status")
+async def plivo_stream_status(_: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok"})
+
+
+async def _handle_plivo_end(form) -> JSONResponse:
     call_uuid = form.get("CallUUID") or form.get("CallUuid")
     call_status = (form.get("CallStatus") or form.get("call_status") or "").lower()
     call_duration = form.get("CallDuration") or form.get("call_duration")

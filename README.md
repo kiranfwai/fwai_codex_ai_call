@@ -29,6 +29,7 @@ n8n flow
 Plivo setup
 - Set PUBLIC_BASE_URL in .env to your public HTTPS URL (e.g., ngrok).
 - The app uses PUBLIC_BASE_URL for Plivo callbacks.
+- Supported callback paths: `/plivo/callback` and `/plivo/hangup`.
 
 Gemini audio mode
 - Set AUDIO_MODE=gemini to generate all prompts with Gemini audio.
