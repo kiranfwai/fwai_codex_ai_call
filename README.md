@@ -11,6 +11,7 @@ Features
 - End-of-call summary + transcript delivery to n8n
 - Optional per-turn transcript webhook to n8n
 - Gemini audio generation for all prompts (no Plivo TTS)
+- Optional Gemini live streaming mode (barge-in)
 - Minimal logging at key integration points
 
 Quick start
@@ -33,11 +34,11 @@ Plivo setup
 - The app uses PUBLIC_BASE_URL for Plivo callbacks.
 - Supported callback paths: `/plivo/callback` and `/plivo/hangup`.
 
-Gemini audio mode
-- Set AUDIO_MODE=gemini to generate all prompts with Gemini audio.
-- AUDIO_STRICT=true ensures all prompt audio is generated before the call starts (zero latency during call).
-- USE_GEMINI_AUDIO_CACHE=true and PREWARM_ON_STARTUP=true are recommended for low latency.
-- Audio is served from /media/audio/{file} using PUBLIC_BASE_URL.
+Gemini audio modes
+- `AUDIO_MODE=gemini`: pre-generated Gemini audio played with `<Play>` (no latency during call).
+- `AUDIO_MODE=gemini-live`: Gemini Live streaming over WebSocket with barge-in.
+- `AUDIO_STRICT=true` ensures all prompt audio is generated before the call starts (zero latency during call).
+- `USE_GEMINI_AUDIO_CACHE=true` and `PREWARM_ON_STARTUP=true` are recommended for low latency.
 
 Acknowledgements (optional)
 - Set `ack_enabled=true` and add `acknowledgements` / `ack_rules` in the client config.

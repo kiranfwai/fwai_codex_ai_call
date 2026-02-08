@@ -8,14 +8,16 @@ from typing import Dict
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from app.api.schemas import StartCallRequest
 from app.core.config_loader import ClientConfig, ConfigError, config_loader
+from app.core.ack import build_ack_combinations, select_ack
 from app.core.flow_engine import FlowEngine
 from app.core.audio_cache import audio_cache
 from app.core.gemini_client import gemini_client
+from app.core.live_stream import GeminiLiveStream
 from app.core.objection import detect_objection, interest_delta, is_goodbye
 from app.core.plivo_client import (
     build_get_input_response,
@@ -57,7 +59,9 @@ async def start_call(payload: StartCallRequest) -> JSONResponse:
         raise HTTPException(status_code=500, detail="PUBLIC_BASE_URL is not set")
     if not settings.plivo_auth_id or not settings.plivo_auth_token or not settings.plivo_phone_number:
         raise HTTPException(status_code=500, detail="Plivo credentials are not set")
-    if _audio_mode_gemini() and not settings.google_api_key:
+    if _audio_mode_gemini() or _audio_mode_gemini_live():
+        if not settings.google_api_key:
+            raise HTTPException(status_code=500, detail="GOOGLE_API_KEY is not set for Gemini audio mode")
         raise HTTPException(status_code=500, detail="GOOGLE_API_KEY is not set for Gemini audio mode")
 
     session_id = str(uuid.uuid4())
@@ -104,6 +108,12 @@ async def plivo_answer(request: Request) -> PlainTextResponse:
         await store.attach_call_uuid(session_id, call_uuid)
 
     context = {**config.defaults, "customer_name": session.customer_name}
+    if _audio_mode_gemini_live():
+        stream_url = _stream_url(session_id)
+        status_url = f"{settings.public_base_url}/plivo/stream-status"
+        xml = _build_stream_xml(stream_url, status_url)
+        return PlainTextResponse(xml, media_type="application/xml")
+
     flow = FlowEngine(config, context)
     prompt, question_id, next_index = flow.next_prompt(session.current_step)
 
@@ -127,6 +137,23 @@ async def plivo_answer(request: Request) -> PlainTextResponse:
         return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
     xml = build_get_input_response(prompt, action_url, voice=plivo_voice, audio_url=audio_url)
     return PlainTextResponse(xml, media_type="application/xml")
+
+
+@app.websocket("/plivo/stream/{session_id}")
+async def plivo_stream(websocket: WebSocket, session_id: str) -> None:
+    await websocket.accept()
+    try:
+        session = await store.get_by_session_id(session_id)
+        config = config_loader.load(session.client_name)
+    except Exception:
+        await websocket.close()
+        return
+    context = {**config.defaults, "customer_name": session.customer_name}
+    streamer = GeminiLiveStream(session, config, store, context)
+    try:
+        await streamer.run(websocket)
+    except WebSocketDisconnect:
+        return
 
 
 @app.post("/plivo/input")
@@ -224,7 +251,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
 
     flow = FlowEngine(config, context)
     prompt, next_question_id, next_index = flow.next_prompt(session.current_step)
-    ack = _select_ack(answer_text, config, context, session.current_step)
+    ack = select_ack(answer_text, config, context, session.current_step)
     if ack:
         prompt = f"{ack} {prompt}".strip()
     await store.advance_step(session_id, next_index)
@@ -375,7 +402,7 @@ async def get_audio(file_name: str) -> FileResponse:
 
 
 async def _get_audio_url(prompt: str, voice: str) -> str | None:
-    if not settings.google_api_key:
+    if not settings.google_api_key or _audio_mode_gemini_live():
         return None
     require = _audio_mode_gemini()
     if not settings.use_gemini_audio_cache and not require:
@@ -438,37 +465,31 @@ def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]
     prompts.append("Sorry, I did not catch that. Could you please repeat?")
     prompts.append("I did not hear anything. If you want to end the call, just say goodbye.")
     prompts.append("Great talking to you! Take care!")
-    if config.ack_enabled:
-        ack_prompts = [config.render(text, context) for text in config.acknowledgements]
-        for rule in config.ack_rules:
-            response = rule.get("response", "")
-            if response:
-                ack_prompts.append(config.render(response, context))
-        ack_prompts = [a.strip() for a in ack_prompts if a and a.strip()]
-        for ack in ack_prompts:
-            for question in question_prompts:
-                if question:
-                    prompts.append(f"{ack} {question}".strip())
+    prompts.extend(build_ack_combinations(config, context, question_prompts))
     return [p for p in prompts if p]
-
-
-def _select_ack(answer_text: str, config: ClientConfig, context: Dict[str, str], step_index: int) -> str:
-    if not config.ack_enabled:
-        return ""
-    lowered = (answer_text or "").lower()
-    for rule in config.ack_rules:
-        keywords = [kw.lower() for kw in rule.get("keywords", [])]
-        if any(kw in lowered for kw in keywords):
-            response = rule.get("response", "")
-            return config.render(response, context).strip()
-    if not config.acknowledgements:
-        return ""
-    index = step_index % len(config.acknowledgements)
-    return config.render(config.acknowledgements[index], context).strip()
 
 
 def _audio_mode_gemini() -> bool:
     return settings.audio_mode.strip().lower() == "gemini"
+
+
+def _audio_mode_gemini_live() -> bool:
+    return settings.audio_mode.strip().lower() == "gemini-live"
+
+
+def _stream_url(session_id: str) -> str:
+    base = settings.public_base_url.replace("https://", "wss://").replace("http://", "ws://")
+    return f"{base}/plivo/stream/{session_id}"
+
+
+def _build_stream_xml(stream_url: str, status_url: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<Response>"
+        f'<Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-l16;rate=16000" '
+        f'statusCallbackUrl="{status_url}">{stream_url}</Stream>'
+        "</Response>"
+    )
 
 
 def _resolve_end_webhook(config: ClientConfig | None) -> str:

@@ -35,6 +35,13 @@ class PlivoClient:
             response.raise_for_status()
             return response.json()
 
+    async def hangup_call(self, call_uuid: str) -> None:
+        url = f"{self.base_url}/Call/{call_uuid}/"
+        headers = {"Authorization": f"Basic {self._auth_header()}"}
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.delete(url, headers=headers)
+            response.raise_for_status()
+
 
 plivo_client = PlivoClient()
 
