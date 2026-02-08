@@ -25,6 +25,7 @@ n8n flow
 - Start call webhook: `/webhook/fwai_start_call`
 - End webhook: `/webhook/fwai_call_end`
 - Turn webhook (optional): `/webhook/fwai_call_turn`
+- Webhook URLs can be set per-client in the client config (preferred), or in `.env` as defaults.
 
 Plivo setup
 - Set PUBLIC_BASE_URL in .env to your public HTTPS URL (e.g., ngrok).

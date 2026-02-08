@@ -19,9 +19,9 @@ Set `FWAI_APP_URL` in n8n (Settings -> Environment Variables):
    - Webhook path: `/webhook/fwai_call_turn`
    - Receives per-turn Q/A (optional)
 
-## App env mapping
-- `N8N_END_WEBHOOK_URL` -> `https://<n8n>/webhook/fwai_call_end`
-- `N8N_TURN_WEBHOOK_URL` -> `https://<n8n>/webhook/fwai_call_turn`
+## App webhook mapping
+- Prefer setting `n8n_end_webhook_url` and `n8n_turn_webhook_url` in each client config.
+- `.env` values are used only as defaults when client config does not set them.
 
 ## Sample start payload
 ```

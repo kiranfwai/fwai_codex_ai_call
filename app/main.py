@@ -192,7 +192,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         },
     )
-    if settings.n8n_turn_webhook_url:
+    if _resolve_turn_webhook(config):
         asyncio.create_task(
             _send_turn_webhook(
                 session_id,
@@ -297,9 +297,14 @@ async def _handle_plivo_end(form) -> JSONResponse:
 
 
 async def _send_n8n_end_webhook(session_id: str, call_status: str, stats: Dict[str, str | None]) -> None:
-    if not settings.n8n_end_webhook_url:
-        return
     session = await store.get_by_session_id(session_id)
+    try:
+        config = config_loader.load(session.client_name)
+    except ConfigError:
+        config = None
+    webhook_url = _resolve_end_webhook(config)
+    if not webhook_url:
+        return
     payload = {
         "session_id": session.session_id,
         "call_uuid": session.call_uuid,
@@ -316,15 +321,20 @@ async def _send_n8n_end_webhook(session_id: str, call_status: str, stats: Dict[s
     payload.update(stats or {})
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
-            await client.post(settings.n8n_end_webhook_url, json=payload)
+            await client.post(webhook_url, json=payload)
     except Exception as exc:
         logger.warning("n8n_end_webhook_failed", extra={"error": str(exc)})
 
 
 async def _send_turn_webhook(session_id: str, question_id: str, question: str, answer: str) -> None:
-    if not settings.n8n_turn_webhook_url:
-        return
     session = await store.get_by_session_id(session_id)
+    try:
+        config = config_loader.load(session.client_name)
+    except ConfigError:
+        config = None
+    webhook_url = _resolve_turn_webhook(config)
+    if not webhook_url:
+        return
     payload = {
         "session_id": session.session_id,
         "call_uuid": session.call_uuid,
@@ -339,7 +349,7 @@ async def _send_turn_webhook(session_id: str, question_id: str, question: str, a
     }
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            await client.post(settings.n8n_turn_webhook_url, json=payload)
+            await client.post(webhook_url, json=payload)
     except Exception as exc:
         logger.warning("n8n_turn_webhook_failed", extra={"error": str(exc)})
 
@@ -430,6 +440,18 @@ def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]
 
 def _audio_mode_gemini() -> bool:
     return settings.audio_mode.strip().lower() == "gemini"
+
+
+def _resolve_end_webhook(config: ClientConfig | None) -> str:
+    if config and config.n8n_end_webhook_url:
+        return config.n8n_end_webhook_url
+    return settings.n8n_end_webhook_url
+
+
+def _resolve_turn_webhook(config: ClientConfig | None) -> str:
+    if config and config.n8n_turn_webhook_url:
+        return config.n8n_turn_webhook_url
+    return settings.n8n_turn_webhook_url
 
 
 async def _ensure_audio_ready(prompts: list[str], voice: str) -> bool:

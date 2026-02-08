@@ -21,6 +21,8 @@ class ClientConfig:
     sales_flow: List[Dict[str, Any]]
     objections: Dict[str, str]
     objection_keywords: Dict[str, List[str]]
+    n8n_end_webhook_url: str = ""
+    n8n_turn_webhook_url: str = ""
     base_prompt: str = ""
     closing_prompt: str = "If you would like to end the call, just say goodbye."
 
@@ -49,6 +51,8 @@ class ConfigLoader:
             sales_flow=raw.get("sales_flow", []),
             objections=raw.get("objections", {}),
             objection_keywords=raw.get("objection_keywords", {}),
+            n8n_end_webhook_url=raw.get("n8n_end_webhook_url", ""),
+            n8n_turn_webhook_url=raw.get("n8n_turn_webhook_url", ""),
             base_prompt=raw.get("base_prompt", ""),
             closing_prompt=raw.get(
                 "closing_prompt",

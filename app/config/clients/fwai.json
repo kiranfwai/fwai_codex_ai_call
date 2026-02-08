@@ -9,6 +9,8 @@
     "event_host": "Avinash Mada",
     "price": "40,000 INR"
   },
+  "n8n_end_webhook_url": "",
+  "n8n_turn_webhook_url": "",
   "base_prompt": "You are {agent_name} from {company_name}. You are a SCRIPT READER - you can ONLY say the EXACT words given to you in instructions. You CANNOT make up anything. You CANNOT add extra sentences. You CANNOT create your own questions. When you receive text in quotes, say ONLY those exact words, then STOP and WAIT in complete silence. Do not speak until the next instruction arrives.",
   "greeting": "Hi {customer_name}, this is {agent_name} calling from {company_name}. How are you doing today?",
   "questions": [
