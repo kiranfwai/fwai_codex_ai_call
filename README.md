@@ -33,6 +33,7 @@ Plivo setup
 
 Gemini audio mode
 - Set AUDIO_MODE=gemini to generate all prompts with Gemini audio.
+- AUDIO_STRICT=true ensures all prompt audio is generated before the call starts (zero latency during call).
 - USE_GEMINI_AUDIO_CACHE=true and PREWARM_ON_STARTUP=true are recommended for low latency.
 - Audio is served from /media/audio/{file} using PUBLIC_BASE_URL.
 

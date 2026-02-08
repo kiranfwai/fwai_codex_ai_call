@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     gemini_audio_model: str = "models/gemini-2.5-flash-native-audio-preview-09-2025"
     gemini_text_model: str = "gemini-2.0-flash"
     audio_mode: str = "plivo"
+    audio_strict: bool = True
     use_gemini_audio_cache: bool = False
     prewarm_on_startup: bool = False
     default_voice: str = "Puck"

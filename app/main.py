@@ -69,9 +69,9 @@ async def start_call(payload: StartCallRequest) -> JSONResponse:
         voice_name = context.get("voice", settings.default_voice)
         prompts = _collect_prompts(config, context)
         if prompts:
-            await audio_cache.get_or_generate(prompts[0], voice_name, require=True)
-            if len(prompts) > 1:
-                asyncio.create_task(_prewarm_prompts(prompts[1:], voice_name))
+            ok = await _ensure_audio_ready(prompts, voice_name)
+            if not ok:
+                raise HTTPException(status_code=502, detail="Gemini audio generation failed")
 
     query = urlencode({"session_id": session_id, "client_name": config.client_name})
     answer_url = f"{settings.plivo_answer_url}?{query}"
@@ -123,6 +123,7 @@ async def plivo_answer(request: Request) -> PlainTextResponse:
 
     audio_url = await _get_audio_url(prompt, voice_name)
     if _audio_mode_gemini() and not audio_url:
+        logger.warning("missing_audio_prompt", extra={"session_id": session_id})
         return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
     xml = build_get_input_response(prompt, action_url, voice=plivo_voice, audio_url=audio_url)
     return PlainTextResponse(xml, media_type="application/xml")
@@ -163,6 +164,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
         action_query = urlencode({"session_id": session_id, "client_name": client_name, "question_id": question_id})
         action_url = f"{settings.plivo_input_url}?{action_query}"
         if _audio_mode_gemini() and not audio_url:
+            logger.warning("missing_audio_retry", extra={"session_id": session_id})
             return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
         xml = build_get_input_response(retry_prompt, action_url, voice=plivo_voice, audio_url=audio_url)
         return PlainTextResponse(xml, media_type="application/xml")
@@ -176,6 +178,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
         plivo_voice = _plivo_voice(voice_name)
         audio_url = await _get_audio_url(farewell, voice_name)
         if _audio_mode_gemini() and not audio_url:
+            logger.warning("missing_audio_farewell", extra={"session_id": session_id})
             return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
         xml = build_hangup_response(farewell, voice=plivo_voice, audio_url=audio_url)
         return PlainTextResponse(xml, media_type="application/xml")
@@ -214,6 +217,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
         action_query = urlencode({"session_id": session_id, "client_name": client_name, "question_id": f"objection_{objection_key}"})
         action_url = f"{settings.plivo_input_url}?{action_query}"
         if _audio_mode_gemini() and not audio_url:
+            logger.warning("missing_audio_objection", extra={"session_id": session_id})
             return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
         xml = build_get_input_response(prompt, action_url, voice=plivo_voice, audio_url=audio_url)
         return PlainTextResponse(xml, media_type="application/xml")
@@ -229,6 +233,7 @@ async def plivo_input(request: Request) -> PlainTextResponse:
     action_query = urlencode({"session_id": session_id, "client_name": client_name, "question_id": next_question_id})
     action_url = f"{settings.plivo_input_url}?{action_query}"
     if _audio_mode_gemini() and not audio_url:
+        logger.warning("missing_audio_next_prompt", extra={"session_id": session_id})
         return PlainTextResponse(build_hangup_response("", audio_url=None), media_type="application/xml")
     xml = build_get_input_response(prompt, action_url, voice=plivo_voice, audio_url=audio_url)
     return PlainTextResponse(xml, media_type="application/xml")
@@ -399,15 +404,11 @@ async def _prewarm_audio_cache() -> None:
         context = {**config.defaults, "customer_name": "there"}
         voice = context.get("voice", settings.default_voice)
         prompts = _collect_prompts(config, context)
-        for prompt in prompts:
-            if prompt:
-                await audio_cache.get_or_generate(prompt, voice, require=_audio_mode_gemini())
+        await _ensure_audio_ready(prompts, voice)
 
 
 async def _prewarm_prompts(prompts: list[str], voice: str) -> None:
-    for prompt in prompts:
-        if prompt:
-            await audio_cache.get_or_generate(prompt, voice, require=_audio_mode_gemini())
+    await _ensure_audio_ready(prompts, voice)
 
 
 def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]:
@@ -429,3 +430,18 @@ def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]
 
 def _audio_mode_gemini() -> bool:
     return settings.audio_mode.strip().lower() == "gemini"
+
+
+async def _ensure_audio_ready(prompts: list[str], voice: str) -> bool:
+    require = _audio_mode_gemini()
+    strict = settings.audio_strict and require
+    ok = True
+    for prompt in prompts:
+        if not prompt:
+            continue
+        path = await audio_cache.get_or_generate(prompt, voice, require=require)
+        if not path:
+            ok = False
+            if strict:
+                return False
+    return ok
