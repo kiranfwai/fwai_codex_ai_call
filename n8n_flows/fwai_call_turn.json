@@ -1,0 +1,105 @@
+{
+  "name": "FWAI Call Turn Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "fwai_call_turn",
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "name": "Turn Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "session_id",
+              "value": "={{ $json.body.session_id || $json.session_id }}"
+            },
+            {
+              "name": "call_uuid",
+              "value": "={{ $json.body.call_uuid || $json.call_uuid }}"
+            },
+            {
+              "name": "question_id",
+              "value": "={{ $json.body.question_id || $json.question_id }}"
+            },
+            {
+              "name": "question",
+              "value": "={{ $json.body.question || $json.question }}"
+            },
+            {
+              "name": "answer",
+              "value": "={{ $json.body.answer || $json.answer }}"
+            },
+            {
+              "name": "interest_score",
+              "value": "={{ $json.body.interest_score || $json.interest_score }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp || $json.timestamp }}"
+            }
+          ]
+        }
+      },
+      "name": "Extract Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"ok\"}",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Turn Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

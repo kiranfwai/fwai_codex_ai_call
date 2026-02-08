@@ -1,0 +1,116 @@
+{
+  "name": "FWAI Start Call",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "fwai_start_call",
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "name": "Start Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "phone_number",
+              "value": "={{ $json.body.phone_number || $json.phone_number }}"
+            },
+            {
+              "name": "client_name",
+              "value": "={{ $json.body.client_name || $json.client_name || 'fwai' }}"
+            },
+            {
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name || $json.customer_name || 'there' }}"
+            }
+          ]
+        }
+      },
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FWAI_APP_URL + '/webhooks/start_call' }}",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\"phone_number\": $json.phone_number, \"client_name\": $json.client_name, \"customer_name\": $json.customer_name}"
+      },
+      "name": "Call App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Start Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Call App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call App": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

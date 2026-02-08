@@ -1,0 +1,117 @@
+{
+  "name": "FWAI Call End Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "fwai_call_end",
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      },
+      "name": "End Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "session_id",
+              "value": "={{ $json.body.session_id || $json.session_id }}"
+            },
+            {
+              "name": "call_uuid",
+              "value": "={{ $json.body.call_uuid || $json.call_uuid }}"
+            },
+            {
+              "name": "client_name",
+              "value": "={{ $json.body.client_name || $json.client_name }}"
+            },
+            {
+              "name": "phone_number",
+              "value": "={{ $json.body.phone_number || $json.phone_number }}"
+            },
+            {
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name || $json.customer_name }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.body.status || $json.status }}"
+            },
+            {
+              "name": "interest_score",
+              "value": "={{ $json.body.interest_score || $json.interest_score }}"
+            },
+            {
+              "name": "interest_label",
+              "value": "={{ $json.body.interest_label || $json.interest_label }}"
+            },
+            {
+              "name": "summary",
+              "value": "={{ $json.body.summary || $json.summary }}"
+            },
+            {
+              "name": "updated_at",
+              "value": "={{ $json.body.updated_at || $json.updated_at }}"
+            }
+          ]
+        }
+      },
+      "name": "Extract Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"ok\"}",
+        "options": {}
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "End Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

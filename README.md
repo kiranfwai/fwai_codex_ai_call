@@ -21,10 +21,10 @@ Quick start
 6) uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 n8n flow
-- Start call: POST /webhooks/start_call with JSON:
-  {"phone_number":"+91XXXXXXXXXX","client_name":"fwai","customer_name":"Priya"}
-- End webhook: set N8N_END_WEBHOOK_URL to receive summary + transcript after call completion.
-- Turn webhook (optional): set N8N_TURN_WEBHOOK_URL to receive each Q/A as it happens.
+- Import workflows from `n8n_flows/`
+- Start call webhook: `/webhook/fwai_start_call`
+- End webhook: `/webhook/fwai_call_end`
+- Turn webhook (optional): `/webhook/fwai_call_turn`
 
 Plivo setup
 - Set PUBLIC_BASE_URL in .env to your public HTTPS URL (e.g., ngrok).
