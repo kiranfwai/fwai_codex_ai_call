@@ -5,6 +5,7 @@ Production-ready AI call agent service that integrates n8n -> application -> Pli
 Features
 - Config-driven question flow per client
 - Preloaded greeting and scripted prompts
+- Optional short acknowledgements before questions (configurable)
 - Plivo call control with speech input
 - Objection handling and interest scoring
 - End-of-call summary + transcript delivery to n8n
@@ -37,6 +38,11 @@ Gemini audio mode
 - AUDIO_STRICT=true ensures all prompt audio is generated before the call starts (zero latency during call).
 - USE_GEMINI_AUDIO_CACHE=true and PREWARM_ON_STARTUP=true are recommended for low latency.
 - Audio is served from /media/audio/{file} using PUBLIC_BASE_URL.
+
+Acknowledgements (optional)
+- Set `ack_enabled=true` and add `acknowledgements` / `ack_rules` in the client config.
+- The agent will say a short acknowledgement before the next question while staying in the scripted flow.
+- In strict audio mode, acknowledgement + question combinations are pre-generated for zero latency.
 
 Notes
 - API keys are loaded via environment variables only. Do not commit secrets.

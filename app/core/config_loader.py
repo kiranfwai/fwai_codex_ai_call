@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -23,6 +23,9 @@ class ClientConfig:
     objection_keywords: Dict[str, List[str]]
     n8n_end_webhook_url: str = ""
     n8n_turn_webhook_url: str = ""
+    ack_enabled: bool = False
+    acknowledgements: List[str] = field(default_factory=list)
+    ack_rules: List[Dict[str, Any]] = field(default_factory=list)
     base_prompt: str = ""
     closing_prompt: str = "If you would like to end the call, just say goodbye."
 
@@ -53,6 +56,9 @@ class ConfigLoader:
             objection_keywords=raw.get("objection_keywords", {}),
             n8n_end_webhook_url=raw.get("n8n_end_webhook_url", ""),
             n8n_turn_webhook_url=raw.get("n8n_turn_webhook_url", ""),
+            ack_enabled=raw.get("ack_enabled", False),
+            acknowledgements=raw.get("acknowledgements", []) or [],
+            ack_rules=raw.get("ack_rules", []) or [],
             base_prompt=raw.get("base_prompt", ""),
             closing_prompt=raw.get(
                 "closing_prompt",

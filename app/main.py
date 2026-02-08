@@ -224,6 +224,9 @@ async def plivo_input(request: Request) -> PlainTextResponse:
 
     flow = FlowEngine(config, context)
     prompt, next_question_id, next_index = flow.next_prompt(session.current_step)
+    ack = _select_ack(answer_text, config, context, session.current_step)
+    if ack:
+        prompt = f"{ack} {prompt}".strip()
     await store.advance_step(session_id, next_index)
     await store.set_last_prompt(session_id, next_question_id, prompt)
     voice_name = context.get("voice", settings.default_voice)
@@ -425,8 +428,8 @@ def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]
     prompts: list[str] = []
     if hasattr(config, "greeting") and config.greeting:
         prompts.append(config.render(config.greeting, context))
-    for item in config.questions:
-        prompts.append(config.render(item.get("prompt", ""), context))
+    question_prompts = [config.render(item.get("prompt", ""), context) for item in config.questions]
+    prompts.extend([p for p in question_prompts if p])
     for item in config.sales_flow:
         prompts.append(config.render(item.get("prompt", ""), context))
     for text in config.objections.values():
@@ -435,7 +438,33 @@ def _collect_prompts(config: ClientConfig, context: Dict[str, str]) -> list[str]
     prompts.append("Sorry, I did not catch that. Could you please repeat?")
     prompts.append("I did not hear anything. If you want to end the call, just say goodbye.")
     prompts.append("Great talking to you! Take care!")
+    if config.ack_enabled:
+        ack_prompts = [config.render(text, context) for text in config.acknowledgements]
+        for rule in config.ack_rules:
+            response = rule.get("response", "")
+            if response:
+                ack_prompts.append(config.render(response, context))
+        ack_prompts = [a.strip() for a in ack_prompts if a and a.strip()]
+        for ack in ack_prompts:
+            for question in question_prompts:
+                if question:
+                    prompts.append(f"{ack} {question}".strip())
     return [p for p in prompts if p]
+
+
+def _select_ack(answer_text: str, config: ClientConfig, context: Dict[str, str], step_index: int) -> str:
+    if not config.ack_enabled:
+        return ""
+    lowered = (answer_text or "").lower()
+    for rule in config.ack_rules:
+        keywords = [kw.lower() for kw in rule.get("keywords", [])]
+        if any(kw in lowered for kw in keywords):
+            response = rule.get("response", "")
+            return config.render(response, context).strip()
+    if not config.acknowledgements:
+        return ""
+    index = step_index % len(config.acknowledgements)
+    return config.render(config.acknowledgements[index], context).strip()
 
 
 def _audio_mode_gemini() -> bool:
