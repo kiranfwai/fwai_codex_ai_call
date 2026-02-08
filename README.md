@@ -1,3 +1,40 @@
 # FWAI Codex AI Call
 
-Initial repository.
+Production-ready AI call agent service that integrates n8n -> application -> Plivo -> user. It supports configurable, per-client question flows, low-latency scripted prompts, and end-of-call summaries.
+
+Features
+- Config-driven question flow per client
+- Preloaded greeting and scripted prompts
+- Plivo call control with speech input
+- Objection handling and interest scoring
+- End-of-call summary + transcript delivery to n8n
+- Optional per-turn transcript webhook to n8n
+- Optional Gemini audio cache for natural voice
+- Minimal logging at key integration points
+
+Quick start
+1) python -m venv .venv
+2) source .venv/bin/activate
+3) pip install -r requirements.txt
+4) cp .env.example .env
+5) edit .env
+6) uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+n8n flow
+- Start call: POST /webhooks/start_call with JSON:
+  {"phone_number":"+91XXXXXXXXXX","client_name":"fwai","customer_name":"Priya"}
+- End webhook: set N8N_END_WEBHOOK_URL to receive summary + transcript after call completion.
+- Turn webhook (optional): set N8N_TURN_WEBHOOK_URL to receive each Q/A as it happens.
+
+Plivo setup
+- Set PUBLIC_BASE_URL in .env to your public HTTPS URL (e.g., ngrok).
+- The app uses PUBLIC_BASE_URL for Plivo callbacks.
+
+Gemini audio cache (optional)
+- Set USE_GEMINI_AUDIO_CACHE=true to generate cached audio with Gemini.
+- Enable PREWARM_ON_STARTUP=true to pre-generate all prompts on startup.
+- Audio is served from /media/audio/{file} using PUBLIC_BASE_URL.
+
+Notes
+- API keys are loaded via environment variables only. Do not commit secrets.
+- For ultra-low latency, keep prompts scripted and preloaded in config.

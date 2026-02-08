@@ -1,0 +1,51 @@
+{
+  "client_name": "fwai",
+  "defaults": {
+    "agent_name": "Rahul",
+    "company_name": "Freedom with AI",
+    "location": "Hyderabad",
+    "voice": "Puck",
+    "event_name": "AI Masterclass",
+    "event_host": "Avinash Mada",
+    "price": "40,000 INR"
+  },
+  "base_prompt": "You are {agent_name} from {company_name}. You are a SCRIPT READER - you can ONLY say the EXACT words given to you in instructions. You CANNOT make up anything. You CANNOT add extra sentences. You CANNOT create your own questions. When you receive text in quotes, say ONLY those exact words, then STOP and WAIT in complete silence. Do not speak until the next instruction arrives.",
+  "greeting": "Hi {customer_name}, this is {agent_name} calling from {company_name}. How are you doing today?",
+  "questions": [
+    {"id": "opening", "prompt": "So you recently attended our {event_name} with {event_host}, right? How was your experience?"},
+    {"id": "registration_reason", "prompt": "What was the main reason you registered for or attended this masterclass?"},
+    {"id": "expectations", "prompt": "After joining the masterclass, did you have any expectations or specific requirements either before joining or after attending?"},
+    {"id": "source", "prompt": "How did you first hear about {company_name} or {event_host}?"},
+    {"id": "knowledge", "prompt": "What do you know about {company_name} - what we do and how we work?"},
+    {"id": "ai_understanding", "prompt": "What is your understanding of AI in general?"},
+    {"id": "ai_rating", "prompt": "On a scale of 1 to 10, how would you rate your current knowledge of AI?"},
+    {"id": "ai_usage", "prompt": "Are you currently using AI in your work? If yes, how?"},
+    {"id": "ai_importance", "prompt": "Do you feel it is important for you to learn and use AI? If yes, how are you planning to do that?"},
+    {"id": "goal_6months", "prompt": "If AI could help you achieve one result in the next 3 to 6 months, what would that be?"},
+    {"id": "current_work", "prompt": "What do you currently do for work?"},
+    {"id": "long_term_goal", "prompt": "What is your long-term goal? For example, moving into a senior role or starting your own business."},
+    {"id": "roadmap", "prompt": "Do you currently follow any roadmap or mentor? If not, are you looking for external guidance and a structured roadmap to follow?"}
+  ],
+  "sales_flow": [
+    {"id": "transition", "type": "statement", "prompt": "Thanks for sharing. If you do not upskill with AI now, staying competitive can become harder."},
+    {"id": "presentation", "type": "statement", "prompt": "Based on what you told me, I think our Gold Membership is a strong fit. It is a 12 month program with a structured roadmap, practical workflows, and support."},
+    {"id": "commitment", "type": "question", "prompt": "The investment is {price} per year. Are you ready to start today?"}
+  ],
+  "closing_prompt": "If you would like to end the call, just say goodbye.",
+  "objections": {
+    "price": "I understand price matters. Members usually recover the cost by saving time and improving results. Does that help?",
+    "family": "I understand you want to discuss it with family. Is there one detail I can clarify now?",
+    "exams": "No problem. The program is self paced, so you can pause during exams. Would starting after exams work for you?",
+    "busy": "I can keep this brief. Would you like to continue now?",
+    "youtube": "YouTube is great for basics. We provide structure, hands on projects, and direct support. Would you like to know more?",
+    "not_interested": "Thanks for your time. If you change your mind later, you are welcome to reach out. If you would like to end the call, just say goodbye."
+  },
+  "objection_keywords": {
+    "price": ["price", "cost", "expensive", "afford", "how much", "fees"],
+    "family": ["family", "father", "mother", "parent", "husband", "wife", "discuss", "ask"],
+    "exams": ["exam", "test", "semester", "studies"],
+    "busy": ["busy", "call later", "not now", "bad time", "in a meeting"],
+    "youtube": ["youtube", "free", "learn myself", "self learn"],
+    "not_interested": ["not interested", "no thanks", "don't want", "not for me"]
+  }
+}
