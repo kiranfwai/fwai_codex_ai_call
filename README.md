@@ -9,7 +9,7 @@ Features
 - Objection handling and interest scoring
 - End-of-call summary + transcript delivery to n8n
 - Optional per-turn transcript webhook to n8n
-- Optional Gemini audio cache for natural voice
+- Gemini audio generation for all prompts (no Plivo TTS)
 - Minimal logging at key integration points
 
 Quick start
@@ -30,9 +30,9 @@ Plivo setup
 - Set PUBLIC_BASE_URL in .env to your public HTTPS URL (e.g., ngrok).
 - The app uses PUBLIC_BASE_URL for Plivo callbacks.
 
-Gemini audio cache (optional)
-- Set USE_GEMINI_AUDIO_CACHE=true to generate cached audio with Gemini.
-- Enable PREWARM_ON_STARTUP=true to pre-generate all prompts on startup.
+Gemini audio mode
+- Set AUDIO_MODE=gemini to generate all prompts with Gemini audio.
+- USE_GEMINI_AUDIO_CACHE=true and PREWARM_ON_STARTUP=true are recommended for low latency.
 - Audio is served from /media/audio/{file} using PUBLIC_BASE_URL.
 
 Notes

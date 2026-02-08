@@ -102,7 +102,7 @@ def build_hangup_response(
     if audio_url:
         play = SubElement(response, "Play")
         play.text = audio_url
-    else:
+    elif prompt:
         speak_attrs = {"language": language}
         if voice:
             speak_attrs["voice"] = voice
